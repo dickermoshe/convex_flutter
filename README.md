@@ -1,104 +1,61 @@
 # convex_flutter
 
-A Flutter plugin for integrating with the Convex backend. It provides a simple Dart API over the Convex Rust core to run queries, mutations, and actions, and to subscribe to real-time updates.
+A Flutter package for Convex backend integration, enabling developers to interact with Convex services, manage data, and build applications with real-time synchronization.
 
-This package wraps the [Convex Rust library](https://github.com/get-convex/convex-rs) and exposes a Flutter-friendly interface.
+This package is a wrapper around the [Convex Rust library](https://github.com/get-convex/convex-rs), and provides a Dart API for interacting with Convex.
 
-## Features
 
-- Real-time subscriptions to Convex queries
-- Simple Dart API for queries, mutations, and actions
-- Authentication token support via `setAuth`
-- Works on Android, iOS, macOS, Windows, and Linux (FFI)
-
-## Installation
+# Installation
 
 ```
 flutter pub add convex_flutter
 ```
 
-## Requirements
+# Usage
 
-- Dart SDK ≥ 3.8.1 and Flutter ≥ 3.3.0
-- A working Rust toolchain (rustup + cargo) to build native code
-- Platform toolchains:
-  - Android: JDK 11 and Android SDK/NDK
-  - iOS/macOS: Xcode and CocoaPods
-  - Windows: Visual Studio Build Tools (C++)
-  - Linux: clang, pkg-config, and build essentials
-
-## Quick start
 
 ```dart
-import 'package:convex_flutter/convex_flutter.dart';
+// Initialize the client
+final client = await ConvexClient.init(
+  deploymentUrl: "https://my-app.convex.cloud",
+  clientId: "flutter-app-1.0"
+);
 
-Future<void> main() async {
-  // Initialize the client once (singleton)
-  final client = await ConvexClient.init(
-    deploymentUrl: 'https://my-app.convex.cloud',
-    clientId: 'flutter-app-1.0',
-  );
+// Execute a query
+final result = await client.query(
+  "messages:list",
+  {"limit": "10"}
+);
 
-  // Optional: authenticate
-  await client.setAuth(token: 'YOUR_AUTH_TOKEN');
+// Subscribe to real-time updates
+final subscription = await client.subscribe(
+  name: "messages:list",
+  args: {},
+  onUpdate: (value) {
+    print("New messages: $value");
+  },
+  onError: (message, value) {
+    print("Error: $message");
+  }
+);
 
-  // Query
-  final users = await client.query('users:list', {'limit': '10'});
-  print('Users: $users');
+// Execute a mutation
+await client.mutation(
+  name: "messages:send",
+  args: {
+    "body": "Hello!",
+    "author": "User123"
+  }
+);
 
-  // Subscribe to real-time updates
-  final sub = await client.subscribe(
-    name: 'messages:list',
-    args: {},
-    onUpdate: (value) => print('Update: $value'),
-    onError: (message, value) => print('Error: $message ${value ?? ''}'),
-  );
-
-  // Mutation
-  await client.mutation(
-    name: 'messages:send',
-    args: {'body': 'Hello!', 'author': 'User123'},
-  );
-
-  // Action (if you have actions defined)
-  // final res = await client.action(name: 'files:upload', args: {...});
-
-  // Later, when done
-  sub.cancel();
-}
+// Cancel subscription when done
+subscription.cancel();
 ```
 
-## API overview
+# Contributing
 
-- `ConvexClient.init({ deploymentUrl, clientId })` → initializes a singleton client
-- `query(String name, Map<String, String> args)` → runs a query
-- `mutation({ required String name, required Map<String, dynamic> args })` → runs a mutation
-- `action({ required String name, required Map<String, dynamic> args })` → runs an action
-- `subscribe({ name, args, onUpdate, onError })` → returns a `SubscriptionHandle`
-- `setAuth({ String? token })` → sets/clears the auth token
+Contributions are welcome! Please feel free to open an issue or a pull request.
 
-See the inline docs in `lib/src/convex_client.dart` for details.
+# License
 
-## Example app
-
-An example is provided under `example/`:
-
-```
-cd example
-flutter run
-```
-
-## Troubleshooting
-
-- Rust not found: install via `rustup` and ensure `cargo` is on your PATH
-- Android build issues: use JDK 11, ensure NDK is installed via Android SDK Manager
-- iOS/macOS: run `pod install` inside the `example/ios` or your app's `ios` folder if needed
-- Windows: install Visual Studio Build Tools with C++ workload
-
-## Contributing
-
-Contributions are welcome! Please open an issue or pull request.
-
-## License
-
-This project is licensed under the MIT License – see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE.md](LICENSE.md) file for details.

@@ -1,0 +1,1 @@
+Command line tool to generate the Dart Data Classes from a Convex Project.
