@@ -122,11 +122,11 @@ return serverError(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String msg)?  internalError,TResult Function( String data)?  convexError,TResult Function( String msg)?  serverError,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String msg)?  internalError,TResult Function( DartConvexError err)?  convexError,TResult Function( String msg)?  serverError,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ClientError_InternalError() when internalError != null:
 return internalError(_that.msg);case ClientError_ConvexError() when convexError != null:
-return convexError(_that.data);case ClientError_ServerError() when serverError != null:
+return convexError(_that.err);case ClientError_ServerError() when serverError != null:
 return serverError(_that.msg);case _:
   return orElse();
 
@@ -145,11 +145,11 @@ return serverError(_that.msg);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String msg)  internalError,required TResult Function( String data)  convexError,required TResult Function( String msg)  serverError,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String msg)  internalError,required TResult Function( DartConvexError err)  convexError,required TResult Function( String msg)  serverError,}) {final _that = this;
 switch (_that) {
 case ClientError_InternalError():
 return internalError(_that.msg);case ClientError_ConvexError():
-return convexError(_that.data);case ClientError_ServerError():
+return convexError(_that.err);case ClientError_ServerError():
 return serverError(_that.msg);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -164,11 +164,11 @@ return serverError(_that.msg);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String msg)?  internalError,TResult? Function( String data)?  convexError,TResult? Function( String msg)?  serverError,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String msg)?  internalError,TResult? Function( DartConvexError err)?  convexError,TResult? Function( String msg)?  serverError,}) {final _that = this;
 switch (_that) {
 case ClientError_InternalError() when internalError != null:
 return internalError(_that.msg);case ClientError_ConvexError() when convexError != null:
-return convexError(_that.data);case ClientError_ServerError() when serverError != null:
+return convexError(_that.err);case ClientError_ServerError() when serverError != null:
 return serverError(_that.msg);case _:
   return null;
 
@@ -247,10 +247,10 @@ as String,
 
 
 class ClientError_ConvexError extends ClientError {
-  const ClientError_ConvexError({required this.data}): super._();
+  const ClientError_ConvexError({required this.err}): super._();
   
 
- final  String data;
+ final  DartConvexError err;
 
 /// Create a copy of ClientError
 /// with the given fields replaced by the non-null parameter values.
@@ -262,16 +262,16 @@ $ClientError_ConvexErrorCopyWith<ClientError_ConvexError> get copyWith => _$Clie
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClientError_ConvexError&&(identical(other.data, data) || other.data == data));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClientError_ConvexError&&(identical(other.err, err) || other.err == err));
 }
 
 
 @override
-int get hashCode => Object.hash(runtimeType,data);
+int get hashCode => Object.hash(runtimeType,err);
 
 @override
 String toString() {
-  return 'ClientError.convexError(data: $data)';
+  return 'ClientError.convexError(err: $err)';
 }
 
 
@@ -282,7 +282,7 @@ abstract mixin class $ClientError_ConvexErrorCopyWith<$Res> implements $ClientEr
   factory $ClientError_ConvexErrorCopyWith(ClientError_ConvexError value, $Res Function(ClientError_ConvexError) _then) = _$ClientError_ConvexErrorCopyWithImpl;
 @useResult
 $Res call({
- String data
+ DartConvexError err
 });
 
 
@@ -299,10 +299,10 @@ class _$ClientError_ConvexErrorCopyWithImpl<$Res>
 
 /// Create a copy of ClientError
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? data = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? err = null,}) {
   return _then(ClientError_ConvexError(
-data: null == data ? _self.data : data // ignore: cast_nullable_to_non_nullable
-as String,
+err: null == err ? _self.err : err // ignore: cast_nullable_to_non_nullable
+as DartConvexError,
   ));
 }
 

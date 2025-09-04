@@ -3,49 +3,50 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
+import 'dart_value.dart';
+import 'dart_value/function.dart';
 import 'frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'lib.freezed.dart';
 
-// These functions are ignored because they are not marked as `pub`: `connected_client`, `handle_direct_function_result`, `internal_action`, `internal_mutation`, `internal_set_auth`, `internal_subscribe`, `new`, `parse_json_args`
+// These functions are ignored because they are not marked as `pub`: `connected_client`, `handle_direct_function_result`, `internal_action`, `internal_mutation`, `internal_set_auth`, `internal_subscribe`, `new`, `new`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`, `fmt`, `from`
 
-// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CallbackSubscriber>>
-abstract class CallbackSubscriber
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<BTreeMap < String , DartValue >>>
+abstract class BTreeMapStringDartValue implements RustOpaqueInterface {}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<BTreeMap < String , Value >>>
+abstract class BTreeMapStringValue implements RustOpaqueInterface {}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<DartQuerySubscriber>>
+abstract class DartQuerySubscriber
     implements RustOpaqueInterface, QuerySubscriber {
   @override
-  Future<void> onError({required String message, String? value});
-
-  @override
-  Future<void> onUpdate({required String value});
-}
-
-// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<CallbackSubscriberDartFn>>
-abstract class CallbackSubscriberDartFn
-    implements RustOpaqueInterface, QuerySubscriber {
-  @override
-  Future<void> onError({required String message, String? value});
-
-  @override
-  Future<void> onUpdate({required String value});
+  Future<void> onUpdate({required DartFunctionResult value});
 }
 
 // Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<MobileConvexClient>>
 abstract class MobileConvexClient implements RustOpaqueInterface {
   /// Executes an action on the Convex backend.
-  Future<String> action({
+  Future<DartValue> action({
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   });
 
   /// Executes a mutation on the Convex backend.
-  Future<String> mutation({
+  Future<DartValue> mutation({
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   });
 
-  /// Creates a new MobileConvexClient instance with the given deployment URL and client ID.
+  /// Creates a new [MobileConvexClient].
+  ///
+  /// The internal [ConvexClient] doesn't get created/connected until the
+  /// first public method call that hits the Convex backend.
+  ///
+  /// The `client_id` should be a string representing the name and version of
+  /// the foreign client.
   factory MobileConvexClient({
     required String deploymentUrl,
     required String clientId,
@@ -55,20 +56,31 @@ abstract class MobileConvexClient implements RustOpaqueInterface {
   );
 
   /// Executes a query on the Convex backend.
-  Future<String> query({
+  Future<DartValue> query({
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   });
 
-  /// Sets authentication token for the client.
+  /// Provide an OpenID Connect ID token to be associated with this client.
+  ///
+  /// Doing so will share that information with the Convex backend and a valid
+  /// token will give the backend knowledge of a logged in user.
+  ///
+  /// Passing [None] for the token will disassociate a previous token,
+  /// effectively returning to a logged out state.
   Future<void> setAuth({String? token});
 
-  /// Subscribes to real-time updates from a Convex query.
+  /// Subscribe to updates to a query against the Convex backend.
+  ///
+  /// The [QuerySubscriber] will be called back with initial query results and
+  /// it will continue to get called as the underlying data changes.
+  ///
+  /// The returned [SubscriptionHandle] can be used to cancel the
+  /// subscription.
   Future<SubscriptionHandle> subscribe({
     required String name,
-    required Map<String, String> args,
-    required FutureOr<void> Function(String) onUpdate,
-    required FutureOr<void> Function(String, String?) onError,
+    required BTreeMapStringValue args,
+    required FutureOr<void> Function(DartFunctionResult) onUpdate,
   });
 }
 
@@ -79,9 +91,8 @@ abstract class SubscriptionHandle implements RustOpaqueInterface {
 }
 
 abstract class QuerySubscriber {
-  Future<void> onError({required String message, String? value});
-
-  Future<void> onUpdate({required String value});
+  /// Called when a new update is received
+  Future<void> onUpdate({required DartFunctionResult value});
 }
 
 @freezed
@@ -93,7 +104,7 @@ sealed class ClientError with _$ClientError implements FrbException {
       ClientError_InternalError;
 
   /// An application-specific error from a remote Convex backend function.
-  const factory ClientError.convexError({required String data}) =
+  const factory ClientError.convexError({required DartConvexError err}) =
       ClientError_ConvexError;
 
   /// An unexpected server-side error from a remote Convex function.

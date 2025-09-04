@@ -1,18 +1,11 @@
+mod dart_value;
 mod frb_generated;
-use std::{
-    collections::{BTreeMap, HashMap},
-    sync::Arc,
-};
+use std::{collections::BTreeMap, sync::Arc};
 
 #[cfg(debug_assertions)]
 use android_logger::Config;
 use async_once_cell::OnceCell;
-use convex::{
-    ConvexClient,
-    ConvexClientBuilder,
-    FunctionResult,
-    Value, // Convex client and result types
-};
+use convex::{ConvexClient, ConvexClientBuilder, FunctionResult, Value};
 use flutter_rust_bridge::{frb, DartFnFuture};
 use futures::{
     channel::oneshot::{self, Sender},
@@ -23,7 +16,11 @@ use log::debug; // Logging for debugging purposes
 use log::LevelFilter;
 use parking_lot::Mutex;
 
+use crate::dart_value::{function::DartFunctionResult, DartConvexError, DartValue};
+
 // Custom error type for Convex client operations, exposed to Dart.
+// Instead of serializing ConvexError into a string, we directly pass the DartConvexError
+// to Dart.
 #[derive(Debug, thiserror::Error)]
 #[frb]
 pub enum ClientError {
@@ -31,8 +28,8 @@ pub enum ClientError {
     #[error("InternalError: {msg}")]
     InternalError { msg: String },
     /// An application-specific error from a remote Convex backend function.
-    #[error("ConvexError: {data}")]
-    ConvexError { data: String },
+    #[error("ConvexError: {err}")]
+    ConvexError { err: DartConvexError },
     /// An unexpected server-side error from a remote Convex function.
     #[error("ServerError: {msg}")]
     ServerError { msg: String },
@@ -47,32 +44,35 @@ impl From<anyhow::Error> for ClientError {
 }
 
 /// Trait defining the interface for handling subscription updates.
-// Not directly exposed to Dart, used internally by subscribers.
-pub trait QuerySubscriber: Send + Sync {
-    fn on_update(&self, value: String); // Called when a new update is received
-    fn on_error(&self, message: String, value: Option<String>); // Called on error with optional value
+trait QuerySubscriber: Send + Sync {
+    // Due to restrictions on flutter_rust_bridge, we have made this function async
+    // We've also unified on_error and on_update into a single callback
+    /// Called when a new update is received
+    async fn on_update(&self, value: DartFunctionResult);
 }
 
-/// Adapter struct to implement QuerySubscriber using Dart callbacks.
-pub struct CallbackSubscriber {
-    on_update: Box<dyn Fn(String) + Send + Sync>, // Callback for updates
-    on_error: Box<dyn Fn(String, Option<String>) + Send + Sync>, // Callback for errors
+/// Adapter for Dart functions as subscribers, handling async callbacks.
+struct DartQuerySubscriber {
+    on_update: Box<dyn Fn(DartFunctionResult) -> DartFnFuture<()> + Send + Sync>,
 }
 
-impl QuerySubscriber for CallbackSubscriber {
-    fn on_update(&self, value: String) {
-        (self.on_update)(value);
-    }
-
-    fn on_error(&self, message: String, value: Option<String>) {
-        (self.on_error)(message, value);
+impl DartQuerySubscriber {
+    fn new(on_update: Box<dyn Fn(DartFunctionResult) -> DartFnFuture<()> + Send + Sync>) -> Self {
+        DartQuerySubscriber { on_update }
     }
 }
 
-/// Opaque type for Dart, representing a subscription handle with cancellation.
-#[frb(opaque)]
+impl QuerySubscriber for DartQuerySubscriber {
+    async fn on_update(&self, value: DartFunctionResult) {
+        (self.on_update)(value).await;
+    }
+}
+
 pub struct SubscriptionHandle {
-    cancel_sender: Arc<Mutex<Option<Sender<()>>>>, // Sender to cancel the subscription
+    // flutter_rust_bridge does not work well with Arc<...> types, so we've
+    // moved the Arc<...> inside the struct instead. We can then return
+    // an instance of SubscriptionHandle instead of an Arc<SubscriptionHandle>.
+    cancel_sender: Arc<Mutex<Option<Sender<()>>>>,
 }
 
 impl SubscriptionHandle {
@@ -91,39 +91,27 @@ impl SubscriptionHandle {
     }
 }
 
-/// Adapter for Dart functions as subscribers, handling async callbacks.
-pub struct CallbackSubscriberDartFn {
-    on_update: Box<dyn Fn(String) -> DartFnFuture<()> + Send + Sync>, // Async update callback
-    on_error: Box<dyn Fn(String, Option<String>) -> DartFnFuture<()> + Send + Sync>, // Async error callback
-}
-
-impl QuerySubscriber for CallbackSubscriberDartFn {
-    fn on_update(&self, value: String) {
-        let future = (self.on_update)(value);
-        tokio::spawn(async move {
-            let _ = future.await; // Await the future, ignoring the result
-        });
-    }
-
-    fn on_error(&self, message: String, value: Option<String>) {
-        let future = (self.on_error)(message, value);
-        tokio::spawn(async move {
-            let _ = future.await;
-        });
-    }
-}
-
-/// Main Convex client struct, opaque to Dart, managing connections and operations.
-#[frb(opaque)]
+/// A wrapper around a [ConvexClient] and a [tokio::runtime::Runtime] used to
+/// asynchronously call Convex functions.
+///
+/// That enables easy async communication for mobile clients. They can call the
+/// various methods on [MobileConvexClient] and await results without blocking
+/// their main threads.
 pub struct MobileConvexClient {
-    deployment_url: String,         // URL of the Convex deployment
-    client_id: String,              // Client ID for authentication
-    client: OnceCell<ConvexClient>, // Lazy-initialized Convex client
-    rt: tokio::runtime::Runtime,    // Tokio runtime for async operations
+    deployment_url: String,
+    client_id: String,
+    client: OnceCell<ConvexClient>,
+    rt: tokio::runtime::Runtime,
 }
 
 impl MobileConvexClient {
-    /// Creates a new MobileConvexClient instance with the given deployment URL and client ID.
+    /// Creates a new [MobileConvexClient].
+    ///
+    /// The internal [ConvexClient] doesn't get created/connected until the
+    /// first public method call that hits the Convex backend.
+    ///
+    /// The `client_id` should be a string representing the name and version of
+    /// the foreign client.
     #[frb(sync)]
     pub fn new(deployment_url: String, client_id: String) -> MobileConvexClient {
         #[cfg(debug_assertions)]
@@ -140,7 +128,13 @@ impl MobileConvexClient {
         }
     }
 
-    /// Retrieves or initializes a connected Convex client.
+    /// Returns a connected [ConvexClient].
+    ///
+    /// The first call is guaranteed to create the client object and subsequent
+    /// calls will return clones of that connected client.
+    ///
+    /// Returns an error if ...
+    /// TODO figure out reasons.
     async fn connected_client(&self) -> anyhow::Result<ConvexClient> {
         let url = self.deployment_url.clone();
         self.client
@@ -164,45 +158,44 @@ impl MobileConvexClient {
     pub async fn query(
         &self,
         name: String,
-        args: HashMap<String, String>,
-    ) -> Result<String, ClientError> {
+        args: BTreeMap<String, Value>,
+    ) -> Result<DartValue, ClientError> {
         let mut client = self.connected_client().await?;
         debug!("got the client");
-        let result = client.query(name.as_str(), parse_json_args(args)).await?;
+        let result = client.query(name.as_str(), args).await?;
         debug!("got the result");
         handle_direct_function_result(result)
     }
 
-    /// Subscribes to real-time updates from a Convex query.
+    /// Subscribe to updates to a query against the Convex backend.
+    ///
+    /// The [QuerySubscriber] will be called back with initial query results and
+    /// it will continue to get called as the underlying data changes.
+    ///
+    /// The returned [SubscriptionHandle] can be used to cancel the
+    /// subscription.
     #[frb]
     pub async fn subscribe(
         &self,
         name: String,
-        args: HashMap<String, String>,
-        on_update: impl Fn(String) -> DartFnFuture<()> + Send + Sync + 'static,
-        on_error: impl Fn(String, Option<String>) -> DartFnFuture<()> + Send + Sync + 'static,
+        args: BTreeMap<String, Value>,
+        on_update: impl Fn(DartFunctionResult) -> DartFnFuture<()> + Send + Sync + 'static,
     ) -> Result<SubscriptionHandle, ClientError> {
-        let subscriber = Arc::new(CallbackSubscriberDartFn {
-            on_update: Box::new(on_update),
-            on_error: Box::new(on_error),
-        });
+        let subscriber = Arc::new(DartQuerySubscriber::new(Box::new(on_update)));
         self.internal_subscribe(name, args, subscriber)
             .await
             .map_err(Into::into)
     }
 
-    /// Internal method for subscription logic.
     async fn internal_subscribe(
         &self,
         name: String,
-        args: HashMap<String, String>,
-        subscriber: Arc<dyn QuerySubscriber>,
+        args: BTreeMap<String, Value>,
+        subscriber: Arc<DartQuerySubscriber>,
     ) -> anyhow::Result<SubscriptionHandle> {
         let mut client = self.connected_client().await?;
         debug!("New subscription");
-        let mut subscription = client
-            .subscribe(name.as_str(), parse_json_args(args))
-            .await?;
+        let mut subscription = client.subscribe(name.as_str(), args).await?;
         let (cancel_sender, cancel_receiver) = oneshot::channel::<()>();
         self.rt.spawn(async move {
             let cancel_fut = cancel_receiver.fuse();
@@ -211,23 +204,10 @@ impl MobileConvexClient {
                 select_biased! {
                     new_val = subscription.next().fuse() => {
                         let new_val = new_val.expect("Client dropped prematurely");
-                        match new_val {
-                            FunctionResult::Value(value) => {
-                                debug!("Updating with {value:?}");
-                                subscriber.on_update(serde_json::to_string(
-                                    &serde_json::Value::from(value),
-                                ).unwrap());
-                            }
-                            FunctionResult::ErrorMessage(message) => {
-                                subscriber.on_error(message, None);
-                            }
-                            FunctionResult::ConvexError(error) => subscriber.on_error(
-                                error.message,
-                                Some(serde_json::ser::to_string(
-                                    &serde_json::Value::from(error.data),
-                                ).unwrap()),
-                            ),
-                        }
+                        // Instead of serializing the result to Dart, and calling
+                        // specific on_error and on_update callbacks, we've directly
+                        // pass the new event to the subscriber.
+                        subscriber.on_update(new_val.into()).await;
                     }
                     _ = cancel_fut => {
                         break;
@@ -244,8 +224,8 @@ impl MobileConvexClient {
     pub async fn mutation(
         &self,
         name: String,
-        args: HashMap<String, String>,
-    ) -> Result<String, ClientError> {
+        args: BTreeMap<String, Value>,
+    ) -> Result<DartValue, ClientError> {
         let result = self.internal_mutation(name, args).await?;
         handle_direct_function_result(result)
     }
@@ -254,11 +234,11 @@ impl MobileConvexClient {
     async fn internal_mutation(
         &self,
         name: String,
-        args: HashMap<String, String>,
+        args: BTreeMap<String, Value>,
     ) -> anyhow::Result<FunctionResult> {
         let mut client = self.connected_client().await?;
         self.rt
-            .spawn(async move { client.mutation(&name, parse_json_args(args)).await })
+            .spawn(async move { client.mutation(&name, args).await })
             .await?
     }
 
@@ -267,28 +247,33 @@ impl MobileConvexClient {
     pub async fn action(
         &self,
         name: String,
-        args: HashMap<String, String>,
-    ) -> Result<String, ClientError> {
+        args: BTreeMap<String, Value>,
+    ) -> Result<DartValue, ClientError> {
         debug!("Running action: {}", name);
         let result = self.internal_action(name, args).await?;
         debug!("Got action result: {:?}", result);
         handle_direct_function_result(result)
     }
 
-    /// Internal method for action logic.
     async fn internal_action(
         &self,
         name: String,
-        args: HashMap<String, String>,
+        args: BTreeMap<String, Value>,
     ) -> anyhow::Result<FunctionResult> {
         let mut client = self.connected_client().await?;
         debug!("Running action: {}", name);
         self.rt
-            .spawn(async move { client.action(&name, parse_json_args(args)).await })
+            .spawn(async move { client.action(&name, args).await })
             .await?
     }
 
-    /// Sets authentication token for the client.
+    /// Provide an OpenID Connect ID token to be associated with this client.
+    ///
+    /// Doing so will share that information with the Convex backend and a valid
+    /// token will give the backend knowledge of a logged in user.
+    ///
+    /// Passing [None] for the token will disassociate a previous token,
+    /// effectively returning to a logged out state.
     #[frb]
     pub async fn set_auth(&self, token: Option<String>) -> Result<(), ClientError> {
         Ok(self.internal_set_auth(token).await?)
@@ -304,31 +289,11 @@ impl MobileConvexClient {
     }
 }
 
-/// Utility function to parse HashMap arguments into Convex Value format.
-fn parse_json_args(raw_args: HashMap<String, String>) -> BTreeMap<String, Value> {
-    raw_args
-        .into_iter()
-        .map(|(k, v)| {
-            (
-                k,
-                Value::try_from(
-                    serde_json::from_str::<serde_json::Value>(&v)
-                        .expect("Invalid JSON data from FFI"),
-                )
-                .expect("Invalid Convex data from FFI"),
-            )
-        })
-        .collect()
-}
-
 /// Utility function to handle and serialize FunctionResult into a string or error.
-fn handle_direct_function_result(result: FunctionResult) -> Result<String, ClientError> {
+fn handle_direct_function_result(result: FunctionResult) -> Result<DartValue, ClientError> {
     match result {
-        FunctionResult::Value(v) => serde_json::to_string(&serde_json::Value::from(v))
-            .map_err(|e| ClientError::InternalError { msg: e.to_string() }),
-        FunctionResult::ConvexError(e) => Err(ClientError::ConvexError {
-            data: serde_json::ser::to_string(&serde_json::Value::from(e.data)).unwrap(),
-        }),
+        FunctionResult::Value(v) => Ok(v.into()),
+        FunctionResult::ConvexError(e) => Err(ClientError::ConvexError { err: e.into() }),
         FunctionResult::ErrorMessage(msg) => Err(ClientError::ServerError { msg }),
     }
 }

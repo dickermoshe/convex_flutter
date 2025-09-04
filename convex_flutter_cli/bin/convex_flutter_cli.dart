@@ -1,14 +1,21 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:config/config.dart';
-import 'package:convex_flutter_cli/parse_convex_script.dart';
+import 'package:convex_flutter_cli/src/functions_spec.dart';
+
 import 'package:path/path.dart' as path;
 import 'package:cli_tools/cli_tools.dart';
+import 'package:dart_style/dart_style.dart';
 
 final Logger logger = StdOutLogger(LogLevel.info);
+
+/// Operations which should be performed when the command finishes
 final cleanupOperations = <Function()>[];
+
+/// Operations which should be performed if the command fails
+final onErrorCleanupOperations = <Function()>[];
+
 void main(List<String> args) async {
   final runner = BetterCommandRunner(
     "convex_flutter_cli",
@@ -28,6 +35,11 @@ void main(List<String> args) async {
   runner.addCommand(GenerateCommand());
   try {
     await runner.run(args);
+  } catch (_) {
+    for (final operation in onErrorCleanupOperations) {
+      operation();
+    }
+    rethrow;
   } finally {
     for (final operation in cleanupOperations) {
       operation();
@@ -47,12 +59,15 @@ class GenerateCommand extends BetterCommand<GenerateOptions, void> {
   FutureOr<void>? runWithConfig(Configuration<GenerateOptions> config) async {
     final dartProjectRoot = config.value(GenerateOptions.dartProjectRoot);
     final jsProjectRoot = config.value(GenerateOptions.jsProjectRoot);
-    final tempDir = Directory.systemTemp.createTempSync("convex_flutter_cli");
-    cleanupOperations.add(() {
-      if (tempDir.existsSync()) {
-        tempDir.deleteSync(recursive: true);
-      }
-    });
+    final production = config.value(GenerateOptions.production);
+    final outputDir = config.value(GenerateOptions.outputDir);
+
+    /// Add a cleanup operation to delete the output directory if the command fails
+    // onErrorCleanupOperations.add(() {
+    //   if (outputDir.existsSync()) {
+    //     outputDir.deleteSync(recursive: true);
+    //   }
+    // });
 
     // Ensure that bun is installed
     {
@@ -66,8 +81,8 @@ class GenerateCommand extends BetterCommand<GenerateOptions, void> {
 
     // Ensure that the Dart project has a pubspec.yaml
     {
-      final pubspec = File(path.join(dartProjectRoot.path, "pubspec.yaml"));
-      if (!pubspec.existsSync()) {
+      final pubspecFile = File(path.join(dartProjectRoot.path, "pubspec.yaml"));
+      if (!pubspecFile.existsSync()) {
         logger.errorExit("pubspec.yaml not found in $dartProjectRoot.");
       }
     }
@@ -85,91 +100,72 @@ class GenerateCommand extends BetterCommand<GenerateOptions, void> {
         logger.errorExit("convex folder not found in $jsProjectRoot.");
       }
     }
-    // Generate a typescript file for the JS project
-
-    await logger.progress(
-      "Generating a typescript file for the JS project",
-      () async {
-        final result = await Process.run(
-          "bunx",
-          [
-            "convex-helpers",
-            "ts-api-spec",
-            "--output-file",
-            path.join(tempDir.path, "convex"),
-          ],
-          runInShell: true,
-          workingDirectory: jsProjectRoot.path,
+    // Get the functions from the JS project
+    late final FunctionsSpec spec;
+    await logger.progress("Fetching functions from Convex ", () async {
+      final result = await Process.run(
+        "bunx",
+        ["convex", "function-spec", ?(production ? "prod" : null)],
+        runInShell: true,
+        workingDirectory: jsProjectRoot.path,
+      );
+      if (result.exitCode != 0) {
+        logger.errorExit(
+          "Failed to fetch functions from Convex: ${result.stderr}",
         );
-        if (result.exitCode != 0) {
-          logger.error(result.stderr);
-          logger.errorExit(
-            "Failed to generate a typescript file for the JS project.\n",
-          );
-        }
-        return true;
-      },
-    );
-
-    // Read the typescript file
-    final String tsFileContent;
-    {
-      final tsFile = File(path.join(tempDir.path, "convex.ts"));
-      if (!tsFile.existsSync()) {
-        logger.errorExit("convex.ts not found in $tempDir.");
       }
-      tsFileContent = tsFile.readAsStringSync();
-      if (logger.logLevel == LogLevel.debug) {
-        logger.info("Convex Typescript Type Definition: $tsFileContent");
+      logger.debug("Functions from Convex:\n${result.stdout}");
+      try {
+        spec = FunctionsSpecMapper.fromJson(result.stdout);
+      } catch (e) {
+        logger.error("Failed to parse functions from Convex");
+        rethrow;
       }
-    }
-    // Create the js script to parse the typescript file
-    final parserScript = File(path.join(tempDir.path, "parse_convex.ts"));
+      return true;
+    });
 
+    final files = spec.generate();
+
+    final formatter = DartFormatter(
+      languageVersion: DartFormatter.latestLanguageVersion,
+    );
     await logger.progress(
-      "Creating the js script to parse the typescript file",
+      "Generating the dart code for the operations",
       () async {
-        final parseConvexScript = PARSE_CONVEX_SCRIPT
-            .replaceAll("<FILEPATH>", "temp_convex.ts")
-            .replaceAll("<FILECONTENT>", tsFileContent);
-        if (logger.logLevel == LogLevel.debug) {
-          logger.info(
-            "Typescript script to parse the convex type definition:\n$parseConvexScript",
-          );
+        try {
+          if (await outputDir.exists()) {
+            await outputDir.delete(recursive: true);
+          }
+          await outputDir.create(recursive: true);
+        } catch (_) {
+          logger.errorExit("Failed to create the output directory $outputDir.");
         }
+        for (var MapEntry(key: name, value: content) in files.entries) {
+          final File file;
+          if (name.$1 == null) {
+            file = File(path.join(outputDir.path, name.$2));
+          } else {
+            final dir = Directory(path.join(outputDir.path, name.$1));
+            if (!(await dir.exists())) {
+              await dir.create(recursive: true);
+            }
+            file = File(path.join(outputDir.path, name.$1, name.$2));
+          }
+          logger.debug("Generating $file...");
 
-        await parserScript.writeAsString(parseConvexScript);
+          try {
+            content = formatter.format(content);
+          } catch (_) {
+            logger.warning(
+              "Unable to format $name, the generated code may have syntax errors.",
+            );
+          }
+
+          await file.writeAsString(content);
+        }
         return true;
       },
     );
-    late final String parseResult;
-    // Run the js script
-    await logger.progress(
-      "Running the js script to parse the typescript file",
-      () async {
-        final result = await Process.run(
-          "bun",
-          ["run", "parse_convex.ts"],
-          runInShell: true,
-          workingDirectory: tempDir.path,
-        );
-        if (result.exitCode != 0) {
-          logger.error(result.stderr);
-          logger.errorExit(
-            "Failed to run the js script to parse the typescript file.\n",
-          );
-        }
-        parseResult = result.stdout;
-        return true;
-      },
-    );
-    if (logger.logLevel == LogLevel.debug) {
-      logger.info("Raw Parse Result: $parseResult");
-    }
-    final decodedParseResult = json.decode(parseResult);
-    if (logger.logLevel == LogLevel.debug) {
-      logger.info("Decoded Parse Result: $decodedParseResult");
-    }
   }
 }
 
@@ -177,6 +173,8 @@ enum GenerateOptions<V> implements OptionDefinition<V> {
   dartProjectRoot(
     DirOption(
       argName: 'dart-project-root',
+      argAbbrev: "d",
+      configKey: "dart_project",
       mode: PathExistMode.mustExist,
       helpText: 'The root of the Dart project.',
       fromDefault: _getCurrentDir,
@@ -185,6 +183,8 @@ enum GenerateOptions<V> implements OptionDefinition<V> {
   jsProjectRoot(
     DirOption(
       argName: 'js-project-root',
+      argAbbrev: "j",
+      configKey: "js_project",
       mode: PathExistMode.mustExist,
       helpText: 'The root of the JS project.',
       fromDefault: _getCurrentDir,
@@ -193,6 +193,8 @@ enum GenerateOptions<V> implements OptionDefinition<V> {
   configFile(
     FileOption(
       argName: 'config',
+      argAbbrev: "c",
+
       helpText: 'The path to the config file',
       fromDefault: _defaultConfigFile,
       mode: PathExistMode.mayExist,
@@ -201,18 +203,22 @@ enum GenerateOptions<V> implements OptionDefinition<V> {
   outputDir(
     DirOption(
       argName: 'output-dir',
+      argAbbrev: "o",
+      configKey: "output_dir",
       mode: PathExistMode.mayExist,
       helpText: 'The output directory of the generated dart files.',
       fromCustom: _defaultOutputDir,
       fromDefault: _getCurrentDir,
     ),
   ),
-  jsRuntime(
-    StringOption(
-      allowedValues: ["npm", "bun", "pnpm"],
-      argName: 'js-runtime',
-      helpText: 'The runtime to use for the JS project.',
-      defaultsTo: "npm",
+  production(
+    FlagOption(
+      argName: 'production',
+      argAbbrev: "p",
+      configKey: "production",
+      helpText:
+          'Generate the schema from the production deployment (default: development).',
+      defaultsTo: false,
     ),
   );
 
@@ -244,111 +250,6 @@ enum GenerateOptions<V> implements OptionDefinition<V> {
 
 extension on Logger {
   void errorExit(String message) {
-    error(message);
-
-    if (logLevel == LogLevel.debug) {
-      print("\n${StackTrace.current}");
-    } else {
-      print("\nRun with --verbose to see the full stack trace.");
-    }
-    for (final operation in cleanupOperations) {
-      operation();
-    }
-    exit(1);
+    throw Exception(message);
   }
 }
-
-//   final logger = StdOutLogger(logLevel);
-//   final config = Configuration.resolve(
-//     options: ConvexFlutterOption.values,
-//     args: args,
-//     env: Platform.environment,
-//     configBroker: FileConfigBroker(),
-//   );
-
-//   /// Handle the help flag
-//   if (args.firstOrNull == "--help") {
-//     print(config.usage);
-//     return;
-//   }
-
-//   // Ensure that the Dart project has a lib directory
-// }
-
-// Directory getCurrentDir() {
-//   return Directory.current;
-// }
-
-// File defaultConfigFile() {
-//   return File(path.join(getCurrentDir().path, "convex_flutter.yaml"));
-// }
-
-// Directory defaultOutputDir(Configuration<OptionDefinition<dynamic>> cfg) {
-//   return Directory(
-//     path.join(
-//       cfg.value(ConvexFlutterOption.dartProjectRoot).path,
-//       "lib",
-//       "__generated",
-//     ),
-//   );
-// }
-
-// enum ConvexFlutterOption<V> implements OptionDefinition<V> {
-//   dartProjectRoot(
-//     DirOption(
-//       argName: 'dart-project-root',
-//       mode: PathExistMode.mustExist,
-//       helpText: 'The root of the Dart project.',
-//       fromDefault: getCurrentDir,
-//     ),
-//   ),
-//   jsProjectRoot(
-//     DirOption(
-//       argName: 'js-project-root',
-//       mode: PathExistMode.mustExist,
-//       helpText: 'The root of the JS project.',
-//       fromDefault: getCurrentDir,
-//     ),
-//   ),
-//   configFile(
-//     FileOption(
-//       argName: 'config',
-//       helpText: 'The path to the config file',
-//       fromDefault: defaultConfigFile,
-//       mode: PathExistMode.mayExist,
-//     ),
-//   ),
-//   outputDir(
-//     DirOption(
-//       argName: 'output-dir',
-//       mode: PathExistMode.mayExist,
-//       helpText: 'The output directory of the generated dart files.',
-//       fromCustom: defaultOutputDir,
-//       fromDefault: getCurrentDir,
-//     ),
-//   );
-
-//   const ConvexFlutterOption(this.option);
-
-//   @override
-//   final ConfigOptionBase<V> option;
-// }
-
-// class FileConfigBroker implements ConfigurationBroker {
-//   ConfigurationSource? _configSource;
-
-//   FileConfigBroker();
-
-//   @override
-//   String? valueOrNull(final String key, final Configuration cfg) {
-//     if (_configSource == null) {
-//       final configFile = cfg.value(ConvexFlutterOption.configFile);
-//       if (configFile.existsSync()) {
-//         _configSource = ConfigurationParser.fromFile(configFile.path);
-//       }
-//     }
-
-//     final value = _configSource?.valueOrNull(key);
-//     return value is String ? value : null;
-//   }
-// }

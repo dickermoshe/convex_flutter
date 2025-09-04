@@ -5,6 +5,9 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart_value.dart';
+import 'dart_value/conversion.dart';
+import 'dart_value/function.dart';
 import 'frb_generated.dart';
 import 'frb_generated.io.dart'
     if (dart.library.js_interop) 'frb_generated.web.dart';
@@ -64,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.11.1';
 
   @override
-  int get rustContentHash => 847317329;
+  int get rustContentHash => 1831926979;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -75,38 +78,21 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
-  Future<void> crateCallbackSubscriberDartFnOnError({
-    required CallbackSubscriberDartFn that,
-    required String message,
-    String? value,
+  Future<void> crateDartQuerySubscriberOnUpdate({
+    required DartQuerySubscriber that,
+    required DartFunctionResult value,
   });
 
-  Future<void> crateCallbackSubscriberDartFnOnUpdate({
-    required CallbackSubscriberDartFn that,
-    required String value,
-  });
-
-  Future<void> crateCallbackSubscriberOnError({
-    required CallbackSubscriber that,
-    required String message,
-    String? value,
-  });
-
-  Future<void> crateCallbackSubscriberOnUpdate({
-    required CallbackSubscriber that,
-    required String value,
-  });
-
-  Future<String> crateMobileConvexClientAction({
+  Future<DartValue> crateMobileConvexClientAction({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   });
 
-  Future<String> crateMobileConvexClientMutation({
+  Future<DartValue> crateMobileConvexClientMutation({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   });
 
   MobileConvexClient crateMobileConvexClientNew({
@@ -114,10 +100,10 @@ abstract class RustLibApi extends BaseApi {
     required String clientId,
   });
 
-  Future<String> crateMobileConvexClientQuery({
+  Future<DartValue> crateMobileConvexClientQuery({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   });
 
   Future<void> crateMobileConvexClientSetAuth({
@@ -128,30 +114,54 @@ abstract class RustLibApi extends BaseApi {
   Future<SubscriptionHandle> crateMobileConvexClientSubscribe({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
-    required FutureOr<void> Function(String) onUpdate,
-    required FutureOr<void> Function(String, String?) onError,
+    required BTreeMapStringValue args,
+    required FutureOr<void> Function(DartFunctionResult) onUpdate,
   });
 
   void crateSubscriptionHandleCancel({required SubscriptionHandle that});
 
+  Map<String, DartValue> crateDartValueConversionBtreemapToHashmap({
+    required BTreeMapStringValue btreemap,
+  });
+
+  Map<String, DartValue> crateDartValueConversionBtreemapToHashmapDartValue({
+    required BTreeMapStringDartValue btreemap,
+  });
+
+  BTreeMapStringValue crateDartValueConversionHashmapToBtreemap({
+    required Map<String, DartValue> hashmap,
+  });
+
+  BTreeMapStringDartValue crateDartValueConversionHashmapToBtreemapDartValue({
+    required Map<String, DartValue> hashmap,
+  });
+
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_CallbackSubscriber;
+  get rust_arc_increment_strong_count_BTreeMapStringDartValue;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_CallbackSubscriber;
+  get rust_arc_decrement_strong_count_BTreeMapStringDartValue;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_CallbackSubscriberPtr;
+  get rust_arc_decrement_strong_count_BTreeMapStringDartValuePtr;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_CallbackSubscriberDartFn;
+  get rust_arc_increment_strong_count_BTreeMapStringValue;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_CallbackSubscriberDartFn;
+  get rust_arc_decrement_strong_count_BTreeMapStringValue;
 
   CrossPlatformFinalizerArg
-  get rust_arc_decrement_strong_count_CallbackSubscriberDartFnPtr;
+  get rust_arc_decrement_strong_count_BTreeMapStringValuePtr;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_DartQuerySubscriber;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_DartQuerySubscriber;
+
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_DartQuerySubscriberPtr;
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_MobileConvexClient;
@@ -181,21 +191,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<void> crateCallbackSubscriberDartFnOnError({
-    required CallbackSubscriberDartFn that,
-    required String message,
-    String? value,
+  Future<void> crateDartQuerySubscriberOnUpdate({
+    required DartQuerySubscriber that,
+    required DartFunctionResult value,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
             that,
             serializer,
           );
-          sse_encode_String(message, serializer);
-          sse_encode_opt_String(value, serializer);
+          sse_encode_box_autoadd_dart_function_result(value, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -207,140 +215,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_unit,
           decodeErrorData: null,
         ),
-        constMeta: kCrateCallbackSubscriberDartFnOnErrorConstMeta,
-        argValues: [that, message, value],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateCallbackSubscriberDartFnOnErrorConstMeta =>
-      const TaskConstMeta(
-        debugName: "CallbackSubscriberDartFn_on_error",
-        argNames: ["that", "message", "value"],
-      );
-
-  @override
-  Future<void> crateCallbackSubscriberDartFnOnUpdate({
-    required CallbackSubscriberDartFn that,
-    required String value,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
-            that,
-            serializer,
-          );
-          sse_encode_String(value, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 2,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateCallbackSubscriberDartFnOnUpdateConstMeta,
+        constMeta: kCrateDartQuerySubscriberOnUpdateConstMeta,
         argValues: [that, value],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateCallbackSubscriberDartFnOnUpdateConstMeta =>
+  TaskConstMeta get kCrateDartQuerySubscriberOnUpdateConstMeta =>
       const TaskConstMeta(
-        debugName: "CallbackSubscriberDartFn_on_update",
+        debugName: "DartQuerySubscriber_on_update",
         argNames: ["that", "value"],
       );
 
   @override
-  Future<void> crateCallbackSubscriberOnError({
-    required CallbackSubscriber that,
-    required String message,
-    String? value,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
-            that,
-            serializer,
-          );
-          sse_encode_String(message, serializer);
-          sse_encode_opt_String(value, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 3,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateCallbackSubscriberOnErrorConstMeta,
-        argValues: [that, message, value],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateCallbackSubscriberOnErrorConstMeta =>
-      const TaskConstMeta(
-        debugName: "CallbackSubscriber_on_error",
-        argNames: ["that", "message", "value"],
-      );
-
-  @override
-  Future<void> crateCallbackSubscriberOnUpdate({
-    required CallbackSubscriber that,
-    required String value,
-  }) {
-    return handler.executeNormal(
-      NormalTask(
-        callFfi: (port_) {
-          final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
-            that,
-            serializer,
-          );
-          sse_encode_String(value, serializer);
-          pdeCallFfi(
-            generalizedFrbRustBinding,
-            serializer,
-            funcId: 4,
-            port: port_,
-          );
-        },
-        codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
-          decodeErrorData: null,
-        ),
-        constMeta: kCrateCallbackSubscriberOnUpdateConstMeta,
-        argValues: [that, value],
-        apiImpl: this,
-      ),
-    );
-  }
-
-  TaskConstMeta get kCrateCallbackSubscriberOnUpdateConstMeta =>
-      const TaskConstMeta(
-        debugName: "CallbackSubscriber_on_update",
-        argNames: ["that", "value"],
-      );
-
-  @override
-  Future<String> crateMobileConvexClientAction({
+  Future<DartValue> crateMobileConvexClientAction({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -351,16 +243,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(name, serializer);
-          sse_encode_Map_String_String_None(args, serializer);
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
+            args,
+            serializer,
+          );
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 5,
+            funcId: 2,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
+          decodeSuccessData: sse_decode_dart_value,
           decodeErrorData: sse_decode_client_error,
         ),
         constMeta: kCrateMobileConvexClientActionConstMeta,
@@ -377,10 +272,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
-  Future<String> crateMobileConvexClientMutation({
+  Future<DartValue> crateMobileConvexClientMutation({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -391,16 +286,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(name, serializer);
-          sse_encode_Map_String_String_None(args, serializer);
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
+            args,
+            serializer,
+          );
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 6,
+            funcId: 3,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
+          decodeSuccessData: sse_decode_dart_value,
           decodeErrorData: sse_decode_client_error,
         ),
         constMeta: kCrateMobileConvexClientMutationConstMeta,
@@ -427,7 +325,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(deploymentUrl, serializer);
           sse_encode_String(clientId, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
         },
         codec: SseCodec(
           decodeSuccessData:
@@ -447,10 +345,10 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
-  Future<String> crateMobileConvexClientQuery({
+  Future<DartValue> crateMobileConvexClientQuery({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -461,16 +359,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(name, serializer);
-          sse_encode_Map_String_String_None(args, serializer);
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
+            args,
+            serializer,
+          );
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 8,
+            funcId: 5,
             port: port_,
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_String,
+          decodeSuccessData: sse_decode_dart_value,
           decodeErrorData: sse_decode_client_error,
         ),
         constMeta: kCrateMobileConvexClientQueryConstMeta,
@@ -503,7 +404,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 6,
             port: port_,
           );
         },
@@ -528,9 +429,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Future<SubscriptionHandle> crateMobileConvexClientSubscribe({
     required MobileConvexClient that,
     required String name,
-    required Map<String, String> args,
-    required FutureOr<void> Function(String) onUpdate,
-    required FutureOr<void> Function(String, String?) onError,
+    required BTreeMapStringValue args,
+    required FutureOr<void> Function(DartFunctionResult) onUpdate,
   }) {
     return handler.executeNormal(
       NormalTask(
@@ -541,19 +441,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             serializer,
           );
           sse_encode_String(name, serializer);
-          sse_encode_Map_String_String_None(args, serializer);
-          sse_encode_DartFn_Inputs_String_Output_unit_AnyhowException(
-            onUpdate,
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
+            args,
             serializer,
           );
-          sse_encode_DartFn_Inputs_String_opt_String_Output_unit_AnyhowException(
-            onError,
+          sse_encode_DartFn_Inputs_dart_function_result_Output_unit_AnyhowException(
+            onUpdate,
             serializer,
           );
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 7,
             port: port_,
           );
         },
@@ -563,7 +462,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_client_error,
         ),
         constMeta: kCrateMobileConvexClientSubscribeConstMeta,
-        argValues: [that, name, args, onUpdate, onError],
+        argValues: [that, name, args, onUpdate],
         apiImpl: this,
       ),
     );
@@ -572,7 +471,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateMobileConvexClientSubscribeConstMeta =>
       const TaskConstMeta(
         debugName: "MobileConvexClient_subscribe",
-        argNames: ["that", "name", "args", "onUpdate", "onError"],
+        argNames: ["that", "name", "args", "onUpdate"],
       );
 
   @override
@@ -585,7 +484,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
             that,
             serializer,
           );
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_unit,
@@ -604,12 +503,134 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         argNames: ["that"],
       );
 
+  @override
+  Map<String, DartValue> crateDartValueConversionBtreemapToHashmap({
+    required BTreeMapStringValue btreemap,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
+            btreemap,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_Map_String_dart_value_None,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateDartValueConversionBtreemapToHashmapConstMeta,
+        argValues: [btreemap],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateDartValueConversionBtreemapToHashmapConstMeta =>
+      const TaskConstMeta(
+        debugName: "btreemap_to_hashmap",
+        argNames: ["btreemap"],
+      );
+
+  @override
+  Map<String, DartValue> crateDartValueConversionBtreemapToHashmapDartValue({
+    required BTreeMapStringDartValue btreemap,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
+            btreemap,
+            serializer,
+          );
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_Map_String_dart_value_None,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateDartValueConversionBtreemapToHashmapDartValueConstMeta,
+        argValues: [btreemap],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateDartValueConversionBtreemapToHashmapDartValueConstMeta =>
+      const TaskConstMeta(
+        debugName: "btreemap_to_hashmap_dart_value",
+        argNames: ["btreemap"],
+      );
+
+  @override
+  BTreeMapStringValue crateDartValueConversionHashmapToBtreemap({
+    required Map<String, DartValue> hashmap,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Map_String_dart_value_None(hashmap, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateDartValueConversionHashmapToBtreemapConstMeta,
+        argValues: [hashmap],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateDartValueConversionHashmapToBtreemapConstMeta =>
+      const TaskConstMeta(
+        debugName: "hashmap_to_btreemap",
+        argNames: ["hashmap"],
+      );
+
+  @override
+  BTreeMapStringDartValue crateDartValueConversionHashmapToBtreemapDartValue({
+    required Map<String, DartValue> hashmap,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Map_String_dart_value_None(hashmap, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 13)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateDartValueConversionHashmapToBtreemapDartValueConstMeta,
+        argValues: [hashmap],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateDartValueConversionHashmapToBtreemapDartValueConstMeta =>
+      const TaskConstMeta(
+        debugName: "hashmap_to_btreemap_dart_value",
+        argNames: ["hashmap"],
+      );
+
   Future<void> Function(int, dynamic)
-  encode_DartFn_Inputs_String_Output_unit_AnyhowException(
-    FutureOr<void> Function(String) raw,
+  encode_DartFn_Inputs_dart_function_result_Output_unit_AnyhowException(
+    FutureOr<void> Function(DartFunctionResult) raw,
   ) {
     return (callId, rawArg0) async {
-      final arg0 = dco_decode_String(rawArg0);
+      final arg0 = dco_decode_dart_function_result(rawArg0);
 
       Box<void>? rawOutput;
       Box<AnyhowException>? rawError;
@@ -639,57 +660,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     };
   }
 
-  Future<void> Function(int, dynamic, dynamic)
-  encode_DartFn_Inputs_String_opt_String_Output_unit_AnyhowException(
-    FutureOr<void> Function(String, String?) raw,
-  ) {
-    return (callId, rawArg0, rawArg1) async {
-      final arg0 = dco_decode_String(rawArg0);
-      final arg1 = dco_decode_opt_String(rawArg1);
-
-      Box<void>? rawOutput;
-      Box<AnyhowException>? rawError;
-      try {
-        rawOutput = Box(await raw(arg0, arg1));
-      } catch (e, s) {
-        rawError = Box(AnyhowException("$e\n\n$s"));
-      }
-
-      final serializer = SseSerializer(generalizedFrbRustBinding);
-      assert((rawOutput != null) ^ (rawError != null));
-      if (rawOutput != null) {
-        serializer.buffer.putUint8(0);
-        sse_encode_unit(rawOutput.value, serializer);
-      } else {
-        serializer.buffer.putUint8(1);
-        sse_encode_AnyhowException(rawError!.value, serializer);
-      }
-      final output = serializer.intoRaw();
-
-      generalizedFrbRustBinding.dartFnDeliverOutput(
-        callId: callId,
-        ptr: output.ptr,
-        rustVecLen: output.rustVecLen,
-        dataLen: output.dataLen,
-      );
-    };
-  }
-
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_CallbackSubscriber => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber;
+  get rust_arc_increment_strong_count_BTreeMapStringDartValue => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_CallbackSubscriber => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber;
+  get rust_arc_decrement_strong_count_BTreeMapStringDartValue => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue;
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_CallbackSubscriberDartFn => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn;
+  get rust_arc_increment_strong_count_BTreeMapStringValue => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_CallbackSubscriberDartFn => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn;
+  get rust_arc_decrement_strong_count_BTreeMapStringValue => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_DartQuerySubscriber => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_DartQuerySubscriber => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber;
 
   RustArcIncrementStrongCountFnType
   get rust_arc_increment_strong_count_MobileConvexClient => wire
@@ -714,23 +707,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CallbackSubscriber
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
+  BTreeMapStringDartValue
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CallbackSubscriberImpl.frbInternalDcoDecode(raw as List<dynamic>);
+    return BTreeMapStringDartValueImpl.frbInternalDcoDecode(
+      raw as List<dynamic>,
+    );
   }
 
   @protected
-  CallbackSubscriberDartFn
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
+  BTreeMapStringValue
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CallbackSubscriberDartFnImpl.frbInternalDcoDecode(
-      raw as List<dynamic>,
-    );
+    return BTreeMapStringValueImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  DartQuerySubscriber
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DartQuerySubscriberImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -752,23 +754,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CallbackSubscriber
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
+  DartQuerySubscriber
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CallbackSubscriberImpl.frbInternalDcoDecode(raw as List<dynamic>);
-  }
-
-  @protected
-  CallbackSubscriberDartFn
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
-    dynamic raw,
-  ) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CallbackSubscriberDartFnImpl.frbInternalDcoDecode(
-      raw as List<dynamic>,
-    );
+    return DartQuerySubscriberImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -790,15 +781,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  FutureOr<void> Function(String)
-  dco_decode_DartFn_Inputs_String_Output_unit_AnyhowException(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    throw UnimplementedError('');
-  }
-
-  @protected
-  FutureOr<void> Function(String, String?)
-  dco_decode_DartFn_Inputs_String_opt_String_Output_unit_AnyhowException(
+  FutureOr<void> Function(DartFunctionResult)
+  dco_decode_DartFn_Inputs_dart_function_result_Output_unit_AnyhowException(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -812,33 +796,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  Map<String, String> dco_decode_Map_String_String_None(dynamic raw) {
+  Map<String, DartValue> dco_decode_Map_String_dart_value_None(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return Map.fromEntries(
-      dco_decode_list_record_string_string(
+      dco_decode_list_record_string_dart_value(
         raw,
       ).map((e) => MapEntry(e.$1, e.$2)),
     );
   }
 
   @protected
-  CallbackSubscriber
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
+  BTreeMapStringDartValue
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CallbackSubscriberImpl.frbInternalDcoDecode(raw as List<dynamic>);
+    return BTreeMapStringDartValueImpl.frbInternalDcoDecode(
+      raw as List<dynamic>,
+    );
   }
 
   @protected
-  CallbackSubscriberDartFn
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
+  BTreeMapStringValue
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return CallbackSubscriberDartFnImpl.frbInternalDcoDecode(
-      raw as List<dynamic>,
-    );
+    return BTreeMapStringValueImpl.frbInternalDcoDecode(raw as List<dynamic>);
+  }
+
+  @protected
+  DartQuerySubscriber
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DartQuerySubscriberImpl.frbInternalDcoDecode(raw as List<dynamic>);
   }
 
   @protected
@@ -872,18 +865,116 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool dco_decode_bool(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as bool;
+  }
+
+  @protected
+  DartConvexError dco_decode_box_autoadd_dart_convex_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_dart_convex_error(raw);
+  }
+
+  @protected
+  DartFunctionResult dco_decode_box_autoadd_dart_function_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_dart_function_result(raw);
+  }
+
+  @protected
+  DartValue dco_decode_box_autoadd_dart_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_dart_value(raw);
+  }
+
+  @protected
   ClientError dco_decode_client_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     switch (raw[0]) {
       case 0:
         return ClientError_InternalError(msg: dco_decode_String(raw[1]));
       case 1:
-        return ClientError_ConvexError(data: dco_decode_String(raw[1]));
+        return ClientError_ConvexError(
+          err: dco_decode_box_autoadd_dart_convex_error(raw[1]),
+        );
       case 2:
         return ClientError_ServerError(msg: dco_decode_String(raw[1]));
       default:
         throw Exception("unreachable");
     }
+  }
+
+  @protected
+  DartConvexError dco_decode_dart_convex_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return DartConvexError(
+      message: dco_decode_String(arr[0]),
+      data: dco_decode_dart_value(arr[1]),
+    );
+  }
+
+  @protected
+  DartFunctionResult dco_decode_dart_function_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return DartFunctionResult_Value(
+          dco_decode_box_autoadd_dart_value(raw[1]),
+        );
+      case 1:
+        return DartFunctionResult_ErrorMessage(dco_decode_String(raw[1]));
+      case 2:
+        return DartFunctionResult_ConvexError(
+          dco_decode_box_autoadd_dart_convex_error(raw[1]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  DartValue dco_decode_dart_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return DartValue_Null();
+      case 1:
+        return DartValue_Int64(dco_decode_i_64(raw[1]));
+      case 2:
+        return DartValue_Float64(dco_decode_f_64(raw[1]));
+      case 3:
+        return DartValue_Boolean(dco_decode_bool(raw[1]));
+      case 4:
+        return DartValue_String(dco_decode_String(raw[1]));
+      case 5:
+        return DartValue_Bytes(dco_decode_list_prim_u_8_strict(raw[1]));
+      case 6:
+        return DartValue_Array(dco_decode_list_dart_value(raw[1]));
+      case 7:
+        return DartValue_Object(
+          dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
+            raw[1],
+          ),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
   }
 
   @protected
@@ -893,15 +984,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<DartValue> dco_decode_list_dart_value(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_dart_value).toList();
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
   }
 
   @protected
-  List<(String, String)> dco_decode_list_record_string_string(dynamic raw) {
+  List<(String, DartValue)> dco_decode_list_record_string_dart_value(
+    dynamic raw,
+  ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return (raw as List<dynamic>).map(dco_decode_record_string_string).toList();
+    return (raw as List<dynamic>)
+        .map(dco_decode_record_string_dart_value)
+        .toList();
   }
 
   @protected
@@ -911,13 +1012,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  (String, String) dco_decode_record_string_string(dynamic raw) {
+  (String, DartValue) dco_decode_record_string_dart_value(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 2) {
       throw Exception('Expected 2 elements, got ${arr.length}');
     }
-    return (dco_decode_String(arr[0]), dco_decode_String(arr[1]));
+    return (dco_decode_String(arr[0]), dco_decode_dart_value(arr[1]));
   }
 
   @protected
@@ -946,24 +1047,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CallbackSubscriber
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
+  BTreeMapStringDartValue
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return CallbackSubscriberImpl.frbInternalSseDecode(
+    return BTreeMapStringDartValueImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
   }
 
   @protected
-  CallbackSubscriberDartFn
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
+  BTreeMapStringValue
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return CallbackSubscriberDartFnImpl.frbInternalSseDecode(
+    return BTreeMapStringValueImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  DartQuerySubscriber
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return DartQuerySubscriberImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -994,24 +1107,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  CallbackSubscriber
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
+  DartQuerySubscriber
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return CallbackSubscriberImpl.frbInternalSseDecode(
-      sse_decode_usize(deserializer),
-      sse_decode_i_32(deserializer),
-    );
-  }
-
-  @protected
-  CallbackSubscriberDartFn
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
-    SseDeserializer deserializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return CallbackSubscriberDartFnImpl.frbInternalSseDecode(
+    return DartQuerySubscriberImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1049,33 +1150,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  Map<String, String> sse_decode_Map_String_String_None(
+  Map<String, DartValue> sse_decode_Map_String_dart_value_None(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var inner = sse_decode_list_record_string_string(deserializer);
+    var inner = sse_decode_list_record_string_dart_value(deserializer);
     return Map.fromEntries(inner.map((e) => MapEntry(e.$1, e.$2)));
   }
 
   @protected
-  CallbackSubscriber
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
+  BTreeMapStringDartValue
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return CallbackSubscriberImpl.frbInternalSseDecode(
+    return BTreeMapStringDartValueImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
   }
 
   @protected
-  CallbackSubscriberDartFn
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
+  BTreeMapStringValue
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return CallbackSubscriberDartFnImpl.frbInternalSseDecode(
+    return BTreeMapStringValueImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  DartQuerySubscriber
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return DartQuerySubscriberImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -1113,6 +1226,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  bool sse_decode_bool(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
+  DartConvexError sse_decode_box_autoadd_dart_convex_error(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_dart_convex_error(deserializer));
+  }
+
+  @protected
+  DartFunctionResult sse_decode_box_autoadd_dart_function_result(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_dart_function_result(deserializer));
+  }
+
+  @protected
+  DartValue sse_decode_box_autoadd_dart_value(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_dart_value(deserializer));
+  }
+
+  @protected
   ClientError sse_decode_client_error(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1122,8 +1263,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         var var_msg = sse_decode_String(deserializer);
         return ClientError_InternalError(msg: var_msg);
       case 1:
-        var var_data = sse_decode_String(deserializer);
-        return ClientError_ConvexError(data: var_data);
+        var var_err = sse_decode_box_autoadd_dart_convex_error(deserializer);
+        return ClientError_ConvexError(err: var_err);
       case 2:
         var var_msg = sse_decode_String(deserializer);
         return ClientError_ServerError(msg: var_msg);
@@ -1133,9 +1274,100 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DartConvexError sse_decode_dart_convex_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_message = sse_decode_String(deserializer);
+    var var_data = sse_decode_dart_value(deserializer);
+    return DartConvexError(message: var_message, data: var_data);
+  }
+
+  @protected
+  DartFunctionResult sse_decode_dart_function_result(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_field0 = sse_decode_box_autoadd_dart_value(deserializer);
+        return DartFunctionResult_Value(var_field0);
+      case 1:
+        var var_field0 = sse_decode_String(deserializer);
+        return DartFunctionResult_ErrorMessage(var_field0);
+      case 2:
+        var var_field0 = sse_decode_box_autoadd_dart_convex_error(deserializer);
+        return DartFunctionResult_ConvexError(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  DartValue sse_decode_dart_value(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return DartValue_Null();
+      case 1:
+        var var_field0 = sse_decode_i_64(deserializer);
+        return DartValue_Int64(var_field0);
+      case 2:
+        var var_field0 = sse_decode_f_64(deserializer);
+        return DartValue_Float64(var_field0);
+      case 3:
+        var var_field0 = sse_decode_bool(deserializer);
+        return DartValue_Boolean(var_field0);
+      case 4:
+        var var_field0 = sse_decode_String(deserializer);
+        return DartValue_String(var_field0);
+      case 5:
+        var var_field0 = sse_decode_list_prim_u_8_strict(deserializer);
+        return DartValue_Bytes(var_field0);
+      case 6:
+        var var_field0 = sse_decode_list_dart_value(deserializer);
+        return DartValue_Array(var_field0);
+      case 7:
+        var var_field0 =
+            sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
+              deserializer,
+            );
+        return DartValue_Object(var_field0);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
   PlatformInt64 sse_decode_isize(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
+  List<DartValue> sse_decode_list_dart_value(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DartValue>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_dart_value(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1146,15 +1378,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  List<(String, String)> sse_decode_list_record_string_string(
+  List<(String, DartValue)> sse_decode_list_record_string_dart_value(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
     var len_ = sse_decode_i_32(deserializer);
-    var ans_ = <(String, String)>[];
+    var ans_ = <(String, DartValue)>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
-      ans_.add(sse_decode_record_string_string(deserializer));
+      ans_.add(sse_decode_record_string_dart_value(deserializer));
     }
     return ans_;
   }
@@ -1171,12 +1403,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  (String, String) sse_decode_record_string_string(
+  (String, DartValue) sse_decode_record_string_dart_value(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_field0 = sse_decode_String(deserializer);
-    var var_field1 = sse_decode_String(deserializer);
+    var var_field1 = sse_decode_dart_value(deserializer);
     return (var_field0, var_field1);
   }
 
@@ -1204,12 +1436,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint8() != 0;
-  }
-
-  @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
     SseSerializer serializer,
@@ -1220,26 +1446,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
-    CallbackSubscriber self,
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
+    BTreeMapStringDartValue self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as CallbackSubscriberImpl).frbInternalSseEncode(move: true),
+      (self as BTreeMapStringDartValueImpl).frbInternalSseEncode(move: true),
       serializer,
     );
   }
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
-    CallbackSubscriberDartFn self,
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
+    BTreeMapStringValue self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as CallbackSubscriberDartFnImpl).frbInternalSseEncode(move: true),
+      (self as BTreeMapStringValueImpl).frbInternalSseEncode(move: true),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
+    DartQuerySubscriber self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as DartQuerySubscriberImpl).frbInternalSseEncode(move: true),
       serializer,
     );
   }
@@ -1272,26 +1511,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
-    CallbackSubscriber self,
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
+    DartQuerySubscriber self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as CallbackSubscriberImpl).frbInternalSseEncode(move: false),
-      serializer,
-    );
-  }
-
-  @protected
-  void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
-    CallbackSubscriberDartFn self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_usize(
-      (self as CallbackSubscriberDartFnImpl).frbInternalSseEncode(move: false),
+      (self as DartQuerySubscriberImpl).frbInternalSseEncode(move: false),
       serializer,
     );
   }
@@ -1323,25 +1549,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_DartFn_Inputs_String_Output_unit_AnyhowException(
-    FutureOr<void> Function(String) self,
+  void
+  sse_encode_DartFn_Inputs_dart_function_result_Output_unit_AnyhowException(
+    FutureOr<void> Function(DartFunctionResult) self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_DartOpaque(
-      encode_DartFn_Inputs_String_Output_unit_AnyhowException(self),
-      serializer,
-    );
-  }
-
-  @protected
-  void sse_encode_DartFn_Inputs_String_opt_String_Output_unit_AnyhowException(
-    FutureOr<void> Function(String, String?) self,
-    SseSerializer serializer,
-  ) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_DartOpaque(
-      encode_DartFn_Inputs_String_opt_String_Output_unit_AnyhowException(self),
+      encode_DartFn_Inputs_dart_function_result_Output_unit_AnyhowException(
+        self,
+      ),
       serializer,
     );
   }
@@ -1362,12 +1579,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_Map_String_String_None(
-    Map<String, String> self,
+  void sse_encode_Map_String_dart_value_None(
+    Map<String, DartValue> self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_list_record_string_string(
+    sse_encode_list_record_string_dart_value(
       self.entries.map((e) => (e.key, e.value)).toList(),
       serializer,
     );
@@ -1375,26 +1592,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriber(
-    CallbackSubscriber self,
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
+    BTreeMapStringDartValue self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as CallbackSubscriberImpl).frbInternalSseEncode(move: null),
+      (self as BTreeMapStringDartValueImpl).frbInternalSseEncode(move: null),
       serializer,
     );
   }
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerCallbackSubscriberDartFn(
-    CallbackSubscriberDartFn self,
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringValue(
+    BTreeMapStringValue self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as CallbackSubscriberDartFnImpl).frbInternalSseEncode(move: null),
+      (self as BTreeMapStringValueImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerDartQuerySubscriber(
+    DartQuerySubscriber self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as DartQuerySubscriberImpl).frbInternalSseEncode(move: null),
       serializer,
     );
   }
@@ -1432,15 +1662,48 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_bool(bool self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_dart_convex_error(
+    DartConvexError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_dart_convex_error(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_dart_function_result(
+    DartFunctionResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_dart_function_result(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_dart_value(
+    DartValue self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_dart_value(self, serializer);
+  }
+
+  @protected
   void sse_encode_client_error(ClientError self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     switch (self) {
       case ClientError_InternalError(msg: final msg):
         sse_encode_i_32(0, serializer);
         sse_encode_String(msg, serializer);
-      case ClientError_ConvexError(data: final data):
+      case ClientError_ConvexError(err: final err):
         sse_encode_i_32(1, serializer);
-        sse_encode_String(data, serializer);
+        sse_encode_box_autoadd_dart_convex_error(err, serializer);
       case ClientError_ServerError(msg: final msg):
         sse_encode_i_32(2, serializer);
         sse_encode_String(msg, serializer);
@@ -1448,9 +1711,95 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_dart_convex_error(
+    DartConvexError self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.message, serializer);
+    sse_encode_dart_value(self.data, serializer);
+  }
+
+  @protected
+  void sse_encode_dart_function_result(
+    DartFunctionResult self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case DartFunctionResult_Value(field0: final field0):
+        sse_encode_i_32(0, serializer);
+        sse_encode_box_autoadd_dart_value(field0, serializer);
+      case DartFunctionResult_ErrorMessage(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_String(field0, serializer);
+      case DartFunctionResult_ConvexError(field0: final field0):
+        sse_encode_i_32(2, serializer);
+        sse_encode_box_autoadd_dart_convex_error(field0, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_dart_value(DartValue self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case DartValue_Null():
+        sse_encode_i_32(0, serializer);
+      case DartValue_Int64(field0: final field0):
+        sse_encode_i_32(1, serializer);
+        sse_encode_i_64(field0, serializer);
+      case DartValue_Float64(field0: final field0):
+        sse_encode_i_32(2, serializer);
+        sse_encode_f_64(field0, serializer);
+      case DartValue_Boolean(field0: final field0):
+        sse_encode_i_32(3, serializer);
+        sse_encode_bool(field0, serializer);
+      case DartValue_String(field0: final field0):
+        sse_encode_i_32(4, serializer);
+        sse_encode_String(field0, serializer);
+      case DartValue_Bytes(field0: final field0):
+        sse_encode_i_32(5, serializer);
+        sse_encode_list_prim_u_8_strict(field0, serializer);
+      case DartValue_Array(field0: final field0):
+        sse_encode_i_32(6, serializer);
+        sse_encode_list_dart_value(field0, serializer);
+      case DartValue_Object(field0: final field0):
+        sse_encode_i_32(7, serializer);
+        sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBTreeMapStringDartValue(
+          field0,
+          serializer,
+        );
+    }
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
   void sse_encode_isize(PlatformInt64 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_list_dart_value(
+    List<DartValue> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_dart_value(item, serializer);
+    }
   }
 
   @protected
@@ -1464,14 +1813,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_list_record_string_string(
-    List<(String, String)> self,
+  void sse_encode_list_record_string_dart_value(
+    List<(String, DartValue)> self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
-      sse_encode_record_string_string(item, serializer);
+      sse_encode_record_string_dart_value(item, serializer);
     }
   }
 
@@ -1486,13 +1835,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_record_string_string(
-    (String, String) self,
+  void sse_encode_record_string_dart_value(
+    (String, DartValue) self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.$1, serializer);
-    sse_encode_String(self.$2, serializer);
+    sse_encode_dart_value(self.$2, serializer);
   }
 
   @protected
@@ -1517,23 +1866,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
   }
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint8(self ? 1 : 0);
-  }
 }
 
 @sealed
-class CallbackSubscriberDartFnImpl extends RustOpaque
-    implements CallbackSubscriberDartFn {
+class BTreeMapStringDartValueImpl extends RustOpaque
+    implements BTreeMapStringDartValue {
   // Not to be used by end users
-  CallbackSubscriberDartFnImpl.frbInternalDcoDecode(List<dynamic> wire)
+  BTreeMapStringDartValueImpl.frbInternalDcoDecode(List<dynamic> wire)
     : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
-  CallbackSubscriberDartFnImpl.frbInternalSseDecode(
+  BTreeMapStringDartValueImpl.frbInternalSseDecode(
     BigInt ptr,
     int externalSizeOnNative,
   ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
@@ -1542,60 +1885,79 @@ class CallbackSubscriberDartFnImpl extends RustOpaque
     rustArcIncrementStrongCount: RustLib
         .instance
         .api
-        .rust_arc_increment_strong_count_CallbackSubscriberDartFn,
+        .rust_arc_increment_strong_count_BTreeMapStringDartValue,
     rustArcDecrementStrongCount: RustLib
         .instance
         .api
-        .rust_arc_decrement_strong_count_CallbackSubscriberDartFn,
+        .rust_arc_decrement_strong_count_BTreeMapStringDartValue,
     rustArcDecrementStrongCountPtr: RustLib
         .instance
         .api
-        .rust_arc_decrement_strong_count_CallbackSubscriberDartFnPtr,
+        .rust_arc_decrement_strong_count_BTreeMapStringDartValuePtr,
   );
-
-  Future<void> onError({required String message, String? value}) =>
-      RustLib.instance.api.crateCallbackSubscriberDartFnOnError(
-        that: this,
-        message: message,
-        value: value,
-      );
-
-  Future<void> onUpdate({required String value}) => RustLib.instance.api
-      .crateCallbackSubscriberDartFnOnUpdate(that: this, value: value);
 }
 
 @sealed
-class CallbackSubscriberImpl extends RustOpaque implements CallbackSubscriber {
+class BTreeMapStringValueImpl extends RustOpaque
+    implements BTreeMapStringValue {
   // Not to be used by end users
-  CallbackSubscriberImpl.frbInternalDcoDecode(List<dynamic> wire)
+  BTreeMapStringValueImpl.frbInternalDcoDecode(List<dynamic> wire)
     : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
-  CallbackSubscriberImpl.frbInternalSseDecode(
+  BTreeMapStringValueImpl.frbInternalSseDecode(
     BigInt ptr,
     int externalSizeOnNative,
   ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
-    rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_CallbackSubscriber,
-    rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_CallbackSubscriber,
+    rustArcIncrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_increment_strong_count_BTreeMapStringValue,
+    rustArcDecrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_BTreeMapStringValue,
     rustArcDecrementStrongCountPtr: RustLib
         .instance
         .api
-        .rust_arc_decrement_strong_count_CallbackSubscriberPtr,
+        .rust_arc_decrement_strong_count_BTreeMapStringValuePtr,
+  );
+}
+
+@sealed
+class DartQuerySubscriberImpl extends RustOpaque
+    implements DartQuerySubscriber {
+  // Not to be used by end users
+  DartQuerySubscriberImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  DartQuerySubscriberImpl.frbInternalSseDecode(
+    BigInt ptr,
+    int externalSizeOnNative,
+  ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_increment_strong_count_DartQuerySubscriber,
+    rustArcDecrementStrongCount: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_DartQuerySubscriber,
+    rustArcDecrementStrongCountPtr: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_DartQuerySubscriberPtr,
   );
 
-  Future<void> onError({required String message, String? value}) =>
-      RustLib.instance.api.crateCallbackSubscriberOnError(
-        that: this,
-        message: message,
-        value: value,
-      );
-
-  Future<void> onUpdate({required String value}) => RustLib.instance.api
-      .crateCallbackSubscriberOnUpdate(that: this, value: value);
+  Future<void> onUpdate({required DartFunctionResult value}) => RustLib
+      .instance
+      .api
+      .crateDartQuerySubscriberOnUpdate(that: this, value: value);
 }
 
 @sealed
@@ -1622,9 +1984,9 @@ class MobileConvexClientImpl extends RustOpaque implements MobileConvexClient {
   );
 
   /// Executes an action on the Convex backend.
-  Future<String> action({
+  Future<DartValue> action({
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   }) => RustLib.instance.api.crateMobileConvexClientAction(
     that: this,
     name: name,
@@ -1632,9 +1994,9 @@ class MobileConvexClientImpl extends RustOpaque implements MobileConvexClient {
   );
 
   /// Executes a mutation on the Convex backend.
-  Future<String> mutation({
+  Future<DartValue> mutation({
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   }) => RustLib.instance.api.crateMobileConvexClientMutation(
     that: this,
     name: name,
@@ -1642,31 +2004,41 @@ class MobileConvexClientImpl extends RustOpaque implements MobileConvexClient {
   );
 
   /// Executes a query on the Convex backend.
-  Future<String> query({
+  Future<DartValue> query({
     required String name,
-    required Map<String, String> args,
+    required BTreeMapStringValue args,
   }) => RustLib.instance.api.crateMobileConvexClientQuery(
     that: this,
     name: name,
     args: args,
   );
 
-  /// Sets authentication token for the client.
+  /// Provide an OpenID Connect ID token to be associated with this client.
+  ///
+  /// Doing so will share that information with the Convex backend and a valid
+  /// token will give the backend knowledge of a logged in user.
+  ///
+  /// Passing [None] for the token will disassociate a previous token,
+  /// effectively returning to a logged out state.
   Future<void> setAuth({String? token}) => RustLib.instance.api
       .crateMobileConvexClientSetAuth(that: this, token: token);
 
-  /// Subscribes to real-time updates from a Convex query.
+  /// Subscribe to updates to a query against the Convex backend.
+  ///
+  /// The [QuerySubscriber] will be called back with initial query results and
+  /// it will continue to get called as the underlying data changes.
+  ///
+  /// The returned [SubscriptionHandle] can be used to cancel the
+  /// subscription.
   Future<SubscriptionHandle> subscribe({
     required String name,
-    required Map<String, String> args,
-    required FutureOr<void> Function(String) onUpdate,
-    required FutureOr<void> Function(String, String?) onError,
+    required BTreeMapStringValue args,
+    required FutureOr<void> Function(DartFunctionResult) onUpdate,
   }) => RustLib.instance.api.crateMobileConvexClientSubscribe(
     that: this,
     name: name,
     args: args,
     onUpdate: onUpdate,
-    onError: onError,
   );
 }
 
